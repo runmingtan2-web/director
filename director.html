@@ -1,0 +1,1018 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>中国导演坐标测试 - 找到执导你人生的镜头</title>
+    <!-- 引入图表库 Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- 引入海报生成库 html2canvas -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <!-- 引入思源宋体，营造复古高级杂志感 -->
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@400;700;900&display=swap" rel="stylesheet">
+    
+    <style>
+        :root {
+            --bg-color: #EAE6DF; /* 羊皮纸/旧胶片米灰色 */
+            --text-main: #1A1A1A; /* 深空灰 */
+            --accent-color: #8B1A1A; /* 电影暗红色 */
+            --border-color: #333333;
+            --paper-texture: url('data:image/svg+xml;utf8,%3Csvg viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg"%3E%3Cfilter id="noiseFilter"%3E%3CfeTurbulence type="fractalNoise" baseFrequency="0.65" numOctaves="3" stitchTiles="stitch"/%3E%3C/filter%3E%3Crect width="100%25" height="100%25" filter="url(%23noiseFilter)" opacity="0.05"/%3E%3C/svg%3E');
+        }
+
+        * {
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            font-family: 'Noto Serif SC', serif;
+            background-color: var(--bg-color);
+            background-image: var(--paper-texture);
+            color: var(--text-main);
+            margin: 0;
+            padding: 0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+        }
+
+        #app {
+            width: 100%;
+            max-width: 500px;
+            min-height: 100vh;
+            background-color: var(--bg-color);
+            background-image: var(--paper-texture);
+            position: relative;
+            overflow-x: hidden;
+            box-shadow: 0 0 30px rgba(0,0,0,0.1);
+        }
+
+        /* 视图切换动效 */
+        .view {
+            display: none;
+            opacity: 0;
+            padding: 40px 30px;
+            animation: fadeIn 0.8s forwards;
+        }
+        .view.active {
+            display: block;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* 封面页 */
+        .landing-header {
+            margin-top: 10vh;
+            border-bottom: 2px solid var(--text-main);
+            padding-bottom: 20px;
+            margin-bottom: 40px;
+        }
+        .landing-title {
+            font-size: 2.8rem;
+            font-weight: 900;
+            line-height: 1.2;
+            letter-spacing: 2px;
+            color: var(--accent-color);
+        }
+        .landing-eng {
+            font-size: 0.8rem;
+            letter-spacing: 4px;
+            text-transform: uppercase;
+            margin-top: 10px;
+            color: #555;
+        }
+        .landing-subtitle {
+            font-size: 1.05rem;
+            color: #333;
+            line-height: 1.8;
+            margin-bottom: 50px;
+            text-align: justify;
+        }
+        .btn-main {
+            display: block;
+            width: 100%;
+            background-color: transparent;
+            color: var(--text-main);
+            border: 1px solid var(--text-main);
+            padding: 18px 0;
+            font-size: 1.1rem;
+            font-family: inherit;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.3s;
+            text-transform: uppercase;
+            letter-spacing: 4px;
+            text-align: center;
+        }
+        .btn-main:hover {
+            background-color: var(--text-main);
+            color: var(--bg-color);
+        }
+
+        /* 兑换码及页脚样式 */
+        .access-code-container {
+            margin-bottom: 30px;
+            text-align: center;
+        }
+        .access-code-input {
+            width: 100%;
+            padding: 15px;
+            font-size: 1rem;
+            font-family: inherit;
+            border: 1px solid var(--border-color);
+            background: rgba(255,255,255,0.3);
+            color: var(--text-main);
+            text-align: center;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            outline: none;
+            transition: border-color 0.3s;
+        }
+        .access-code-input:focus {
+            border-color: var(--accent-color);
+        }
+        .error-msg {
+            color: var(--accent-color);
+            font-size: 0.85rem;
+            margin-top: 10px;
+            display: none;
+        }
+        .landing-footer {
+            margin-top: 40px;
+            font-size: 0.75rem;
+            color: #777;
+            text-align: center;
+            line-height: 1.8;
+            letter-spacing: 1px;
+        }
+
+        /* 答题页 */
+        .progress-bar {
+            font-size: 0.85rem;
+            letter-spacing: 3px;
+            margin-bottom: 30px;
+            color: #555;
+            border-bottom: 1px solid var(--border-color);
+            padding-bottom: 10px;
+            display: flex;
+            justify-content: space-between;
+        }
+        .question-text {
+            font-size: 1.2rem;
+            font-weight: 700;
+            line-height: 1.7;
+            margin-bottom: 40px;
+            text-align: justify;
+        }
+        .option-btn {
+            display: block;
+            width: 100%;
+            text-align: left;
+            background: rgba(255,255,255,0.3);
+            border: 1px solid var(--border-color);
+            padding: 20px;
+            margin-bottom: 15px;
+            font-family: inherit;
+            font-size: 0.95rem;
+            line-height: 1.6;
+            color: var(--text-main);
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+        .option-btn:hover, .option-btn:active {
+            background-color: var(--text-main);
+            color: var(--bg-color);
+            transform: scale(0.98);
+        }
+
+        .option-btn.selected {
+            background-color: var(--text-main);
+            color: var(--bg-color);
+            border-color: var(--text-main);
+        }
+
+        .quiz-nav {
+            display: flex;
+            justify-content: space-between;
+            margin-top: 30px;
+        }
+
+        .btn-nav {
+            background: transparent;
+            border: 1px solid var(--text-main);
+            color: var(--text-main);
+            padding: 10px 20px;
+            font-family: inherit;
+            font-size: 0.9rem;
+            cursor: pointer;
+            visibility: hidden;
+            transition: all 0.3s;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+        }
+
+        .btn-nav:hover {
+            background-color: var(--text-main);
+            color: var(--bg-color);
+        }
+
+        /* 结果页海报区域 (需要被截图的区域) */
+        #poster-content {
+            background-color: var(--bg-color);
+            background-image: var(--paper-texture);
+            padding: 30px 20px;
+            position: relative;
+        }
+        .poster-header {
+            text-align: center;
+            border-bottom: 1px solid var(--text-main);
+            padding-bottom: 15px;
+            margin-bottom: 25px;
+        }
+        .result-label {
+            font-size: 0.75rem;
+            letter-spacing: 4px;
+            color: #777;
+            text-transform: uppercase;
+            margin-bottom: 10px;
+        }
+        .director-name {
+            font-size: 3.5rem;
+            font-weight: 900;
+            margin: 5px 0;
+            color: var(--accent-color);
+            letter-spacing: 5px;
+        }
+        .director-tag {
+            font-size: 1.1rem;
+            font-weight: 700;
+            letter-spacing: 2px;
+            margin-bottom: 10px;
+        }
+        .radar-container {
+            width: 100%;
+            max-width: 320px;
+            margin: 0 auto 30px auto;
+        }
+        .result-desc {
+            font-size: 0.95rem;
+            line-height: 1.8;
+            text-align: justify;
+            margin-bottom: 30px;
+        }
+        .movies-section {
+            border-top: 1px dashed var(--border-color);
+            padding-top: 20px;
+        }
+        .movies-title {
+            font-size: 0.9rem;
+            font-weight: 700;
+            letter-spacing: 2px;
+            margin-bottom: 15px;
+            color: var(--accent-color);
+        }
+        .movies-list {
+            list-style: none;
+            padding: 0;
+            margin: 0;
+        }
+        .movies-list li {
+            font-size: 0.85rem;
+            line-height: 1.6;
+            margin-bottom: 12px;
+            text-align: justify;
+        }
+        .movies-list li strong {
+            font-weight: 900;
+        }
+        .poster-footer {
+            margin-top: 40px;
+            padding-top: 20px;
+            border-top: 2px solid var(--text-main);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 0.7rem;
+            letter-spacing: 1px;
+            color: #555;
+        }
+
+        /* 操作按钮区 (截图时不包含) */
+        .action-area {
+            padding: 0 20px 40px 20px;
+            display: flex;
+            gap: 15px;
+            flex-direction: column;
+        }
+        .btn-secondary {
+            background: none;
+            border: none;
+            color: #555;
+            text-decoration: underline;
+            font-size: 0.9rem;
+            cursor: pointer;
+            margin-top: 10px;
+        }
+        
+        /* 模态框：显示生成的图片 */
+        #img-modal {
+            display: none;
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.9);
+            z-index: 1000;
+            justify-content: center;
+            align-items: center;
+            flex-direction: column;
+        }
+        #img-modal.active { display: flex; }
+        #generated-img {
+            max-width: 90%;
+            max-height: 80vh;
+            border: 2px solid #fff;
+            box-shadow: 0 0 20px rgba(255,255,255,0.2);
+        }
+        .modal-tip {
+            color: #fff;
+            margin-top: 20px;
+            font-size: 0.9rem;
+            letter-spacing: 2px;
+            text-align: center;
+        }
+        #btn-download-img {
+            margin-top: 15px;
+            padding: 12px 24px;
+            background: #fff;
+            color: #000;
+            border: none;
+            cursor: pointer;
+            font-weight: bold;
+            letter-spacing: 1px;
+            border-radius: 4px;
+        }
+        .close-modal {
+            position: absolute;
+            top: 20px; right: 20px;
+            color: #fff;
+            font-size: 2rem;
+            cursor: pointer;
+        }
+    </style>
+</head>
+<body>
+
+<div id="app">
+    <!-- 1. 封面页 -->
+    <div id="view-landing" class="view active">
+        <div class="landing-header">
+            <div class="landing-title">中国导演<br>坐标测试</div>
+            <div class="landing-eng">The Director of Your Life</div>
+        </div>
+        <div class="landing-subtitle">
+            每个人的人生都是一部电影。<br>如果由中国顶尖导演来执导你的生活，监视器后坐着的人会是谁？<br><br>
+            这是一场包含 20 个镜头的片场试演，我们将测算你的潜意识防御机制、生命力流向与审美秩序。
+        </div>
+        
+        <div class="access-code-container">
+            <input type="text" id="access-code" class="access-code-input" placeholder="请输入入场兑换码" autocomplete="off" />
+            <div id="code-error" class="error-msg">兑换码不正确，请重新输入</div>
+        </div>
+        
+        <button class="btn-main" onclick="tryStartQuiz()">Action 开机</button>
+        
+        <div class="landing-footer">
+            作者：@小红书：X实验室<br>版权所有，盗版必究
+        </div>
+    </div>
+
+    <!-- 2. 答题页 -->
+    <div id="view-quiz" class="view">
+        <div class="progress-bar">
+            <span id="progress-text">SCENE 01</span>
+            <span>20 TAKES</span>
+        </div>
+        <div class="question-text" id="question-text">加载中...</div>
+        <div id="options-container"></div>
+        <div class="quiz-nav">
+            <button id="btn-prev" class="btn-nav" onclick="goPrev()">← 上一幕</button>
+            <button id="btn-next" class="btn-nav" onclick="goNext()">下一幕 →</button>
+        </div>
+    </div>
+
+    <!-- 3. 结果页 -->
+    <div id="view-result" class="view" style="padding: 0;">
+        <!-- 海报内容区 (html2canvas 截图目标) -->
+        <div id="poster-content">
+            <div class="poster-header">
+                <div class="result-label">The Director of Your Life</div>
+                <div class="director-name" id="res-name">导演名</div>
+                <div class="director-tag" id="res-tag">【标签】</div>
+            </div>
+            
+            <div class="radar-container">
+                <canvas id="radarChart"></canvas>
+            </div>
+            
+            <div class="result-desc" id="res-desc">解析文案</div>
+            
+            <div class="movies-section">
+                <div class="movies-title">🎬 契合你的灵魂片单</div>
+                <ul class="movies-list" id="res-movies">
+                    <!-- 片单动态插入 -->
+                </ul>
+            </div>
+            
+            <div class="poster-footer">
+                <span>测出你的电影美学坐标</span>
+                <span style="font-weight: 900;">DIRECTOR'S CUT</span>
+            </div>
+        </div>
+        
+        <!-- 操作按钮 (不包含在截图中) -->
+        <div class="action-area">
+            <button class="btn-main" id="btn-save" onclick="generatePoster()">保存专属鉴定海报</button>
+            <button class="btn-secondary" onclick="restartQuiz()">重新试演</button>
+        </div>
+    </div>
+</div>
+
+<!-- 海报生成预览模态框 -->
+<div id="img-modal">
+    <span class="close-modal" onclick="closeModal()">×</span>
+    <img id="generated-img" src="" alt="专属海报">
+    <div class="modal-tip">手机端长按上方图片保存至相册</div>
+    <button id="btn-download-img" onclick="downloadImage()">立即下载图片</button>
+</div>
+
+<script>
+    /* ==========================================
+       第一部分：底层数据结构 (题目与导演图鉴)
+       ========================================== */
+       
+    // 维度索引：0=场面调度, 1=蒙太奇, 2=镜头凝视, 3=剧作底色, 4=光影质感
+    // 【算法升级】引入 5D 复合权重数组 [D1, D2, D3, D4, D5]。
+    // 每一个选项都会对全维度产生细腻的交叉影响，打破原有的 0/2 刻板评分。
+    const questions = [
+        // D1: 场面调度
+        {
+            text: "1. 你的电影开场第一幕设在一个空房间，作为导演，你会如何指导美术指导进行布景？",
+            options: [
+                { text: "“把所有家具搬走，只留一把破木椅，我要一面没有任何修饰的白墙。”", weights: [-2.5, 0, 0, -1.0, -1.0] },
+                { text: "“布置成一个普通的、有生活气息的单身公寓，真实最重要。”", weights: [-0.5, -1.0, 0, 0, -1.5] },
+                { text: "“换上最高饱和度的猩红色复古壁纸，必须有视觉冲击力极强的先锋雕塑。”", weights: [2.5, 0, 0, 1.5, 1.0] }
+            ]
+        },
+        {
+            text: "2. 拍摄一场极其悲伤的离别戏，你会要求服装组给女主角安排什么样的造型？",
+            options: [
+                { text: "一件灰白色的、毫无特点的宽大旧毛衣，让她整个人融进黯淡的背景里。", weights: [-2.0, 0, 0.5, -1.5, -0.5] },
+                { text: "符合她职业身份和日常习惯的普通通勤装束。", weights: [0, -1.0, 0, 0, -1.0] },
+                { text: "一条在风中极其扎眼的、甚至有些突兀的明黄色真丝长裙。", weights: [2.5, 0, 0, 1.0, 1.0] }
+            ]
+        },
+        {
+            text: "3. 在拍摄一场群演众多的街头戏时，你的镜头重心会放在？",
+            options: [
+                { text: "让群演退到极远处，整个画面大面积留白，主角显得渺小而孤独。", weights: [-2.5, 0, -1.0, -1.0, 0] },
+                { text: "正常的街道景深，群演自然地走动，模拟最真实的生活质感。", weights: [0, -1.5, 0, 0, -1.5] },
+                { text: "精心编排群演的走位，穿上统一色调服装，构成一种极具仪式感的视觉奇观。", weights: [2.5, 0, -1.5, 0.5, 1.0] }
+            ]
+        },
+        {
+            text: "4. 到了影片的情感高潮，你会要求调色师给出怎样的画面质感？",
+            options: [
+                { text: "抽离色彩，接近黑白，或者呈现一种冷峻刺骨的青灰色调。", weights: [-2.0, 0, 0, -1.0, -1.5] },
+                { text: "还原人眼所见的自然色彩，不加任何刻意的粉饰。", weights: [-0.5, -1.0, 0, 0, -2.5] },
+                { text: "极致的浓墨重彩，高对比度的红绿撞色，让画面具有强烈的侵略性。", weights: [2.5, 0, 0, 1.5, 2.0] }
+            ]
+        },
+        // D2: 蒙太奇
+        {
+            text: "5. 坐在剪辑室里，面对男女主争吵分手的素材，你决定如何下剪刀？",
+            options: [
+                { text: "一刀不剪。用一个长达三分钟的长镜头，完整记录他们之间令人窒息的沉默与爆发。", weights: [-1.0, -2.5, 0, -1.0, 0] },
+                { text: "经典的正反打镜头，清晰地展现两人各自的台词、表情和反应。", weights: [0, -1.5, 0, 0, -0.5] },
+                { text: "极其跳跃的碎剪。将此时的争吵，与过去甜蜜相拥的画面进行高频交叉闪回。", weights: [1.0, 2.5, 0, 1.0, 1.5] }
+            ]
+        },
+        {
+            text: "6. 剧本需要交代十年时间的流逝，你会选择哪种转场方式？",
+            options: [
+                { text: "黑屏，打上一行极简的白字字幕：“十年后”。", weights: [-1.5, -2.0, 0, -0.5, 0] },
+                { text: "拍一组春夏秋冬四季更迭的空镜头混剪。", weights: [0.5, -1.0, -0.5, 0, 0] },
+                { text: "超现实匹配剪辑：主角吐出的一口烟圈，瞬间化作了十年后天空中的乌云。", weights: [1.5, 2.5, 0, 0.5, 1.5] }
+            ]
+        },
+        {
+            text: "7. 你的主角正走在极度崩溃的边缘，此时你会铺设什么样的背景音？",
+            options: [
+                { text: "绝对的现场环境音。只有极其清晰的脚步声和远处刺耳的汽车鸣笛。", weights: [-1.0, -2.0, 0.5, -0.5, -1.5] },
+                { text: "一段贴合悲伤情绪的、缓慢推进的弦乐原创配乐。", weights: [1.0, -0.5, 0, -0.5, 0.5] },
+                { text: "一首与画面情绪完全割裂的、极其欢快的老派迪斯科舞曲。", weights: [1.5, 2.5, 0, 1.5, 1.0] }
+            ]
+        },
+        {
+            text: "8. 如果要拍一部关于你自己的传记片，你会如何安排影片的第一场戏？",
+            options: [
+                { text: "严格按照时间线，从我出生的那座城市、那个年代的社会背景讲起。", weights: [-0.5, -2.5, -1.5, 0, 0] },
+                { text: "从我现在最日常的一天早晨醒来开始，再通过对话慢慢引出过去。", weights: [0, -1.0, 0.5, 0, -1.0] },
+                { text: "从我做过的一个最荒诞的梦境切入，没有时间地点，只有隐喻。", weights: [1.0, 2.5, 0.5, 1.0, 2.0] }
+            ]
+        },
+        // D3: 镜头凝视
+        {
+            text: "9. 摄影机跟着主角穿过拥挤的火车站，你会选择哪种景别？",
+            options: [
+                { text: "摇臂升起的俯拍全景，主角只是时代洪流与庞大建筑中的一个黑点。", weights: [0, 0, -2.5, -1.0, 0] },
+                { text: "斯坦尼康跟拍中景，保持观众与主角之间的安全旁观距离。", weights: [0, -0.5, -0.5, 0, 0] },
+                { text: "极其贴近面部的手持特写，只能看到主角脸上的汗水和惊恐的眼神。", weights: [-1.0, 1.0, 2.5, 1.0, 0.5] }
+            ]
+        },
+        {
+            text: "10. 这部电影的灵魂人物，你会倾向于在什么样的人群中寻找演员？",
+            options: [
+                { text: "具有古典气质、能撑起厚重历史感的老牌演技派。", weights: [1.0, -1.0, -2.0, -0.5, 0] },
+                { text: "气质亲和、像你我身边每天都会擦肩而过的普通人。", weights: [-0.5, -1.0, 0.5, 0, -1.5] },
+                { text: "眼神迷离、带着某种天然神经质或破碎感的非职业演员。", weights: [0.5, 1.0, 2.5, 1.0, 1.5] }
+            ]
+        },
+        {
+            text: "11. 如果你要执导一部犯罪悬疑片，你最想探讨的核心是？",
+            options: [
+                { text: "案件背后庞杂的社会体制问题和整个时代的兴衰变迁。", weights: [0, 0, -2.5, 0, 0] },
+                { text: "警察与罪犯之间的高智商博弈和缜密的推理过程。", weights: [0, -1.5, -1.0, 0, 0] },
+                { text: "凶手在童年阴影下极其扭曲、隐秘的个人心理病理分析。", weights: [0, 1.0, 2.5, 1.0, 1.0] }
+            ]
+        },
+        {
+            text: "12. 在一场长桌宴会的戏中，你的摄影机焦点最终会停留在？",
+            options: [
+                { text: "坐在主位、掌控全局的大人物，以及宴会厅恢弘的穹顶。", weights: [1.5, 0, -2.5, 0, 0.5] },
+                { text: "正在桌子中央激烈交谈的几位核心主角。", weights: [0, -0.5, -0.5, 0, 0] },
+                { text: "桌角边缘，一个正在偷偷把剩菜藏进袖子里的哑巴仆人。", weights: [-1.0, 0, 2.5, 0.5, -0.5] }
+            ]
+        },
+        // D4: 剧作底色
+        {
+            text: "13. 你笔下的主角面临着家族的阻碍和世俗的偏见，你会让他/她作何选择？",
+            options: [
+                { text: "在伦理与欲望的拉扯中痛苦隐忍，最终向宿命妥协，留下一声叹息。", weights: [-0.5, 0, 0, -2.5, -0.5] },
+                { text: "努力与外界沟通，寻找一个虽然不完美但能保全各方的折中方案。", weights: [0, -1.0, 0, -0.5, 0] },
+                { text: "拔出枪，把家族祠堂烧了，带着爱人骑上摩托车冲进大雨里。", weights: [1.5, 0, 0, 2.5, 1.0] }
+            ]
+        },
+        {
+            text: "14. 在片场，演员问你：“导演，这场戏我的内在动机是什么？” 你会如何启发他？",
+            options: [
+                { text: "“想象你被关在看不见的玻璃匣子里，氧气在耗尽，但你不能出声。”", weights: [-1.0, 0, 1.0, -2.5, 0] },
+                { text: "“你现在的目标很明确，就是想尽办法拿到桌子上的那份文件。”", weights: [0, -1.0, -0.5, -0.5, 0] },
+                { text: "“你是一头刚刚挣脱铁链的野兽，忘掉剧本，去撕咬，去破坏规则。”", weights: [1.0, 1.0, 0, 2.5, 0] }
+            ]
+        },
+        {
+            text: "15. 电影的大结局，你更偏爱哪种处理方式？",
+            options: [
+                { text: "一场平静得令人窒息的告别，千言万语最终化为无言。", weights: [-1.5, 0, 0, -2.5, -1.0] },
+                { text: "一个问题被解决，但新的人生阶段刚刚开始的开放式结局。", weights: [0, -1.0, 0, -0.5, -0.5] },
+                { text: "一场极具毁灭性的、伴随着交响乐的爆炸或死亡，如同绚烂的烟火。", weights: [2.0, 0, -1.0, 2.5, 1.5] }
+            ]
+        },
+        {
+            text: "16. 如果制片人要求你删减一段涉及“人性禁忌”的尺度戏，你的反应是？",
+            options: [
+                { text: "沉默接受。直接剪掉，转而用更加隐晦、压抑的视听语言去暗示。", weights: [-1.0, 0.5, 0, -2.5, 0.5] },
+                { text: "和制片人据理力争，试图保留最核心的几个镜头。", weights: [0, -0.5, 0, 0.5, 0] },
+                { text: "绝对不删。威胁如果不保留这段戏，你就直接罢工退出剧组。", weights: [0.5, 0, 0, 2.5, 0] }
+            ]
+        },
+        // D5: 光影质感
+        {
+            text: "17. 拍摄一场夜间的雨戏，灯光师询问打光方案，你的指令是？",
+            options: [
+                { text: "“不要加补光，就用现场那盏坏了一半的路灯，越粗粝越好。”", weights: [-1.5, 0, 1.0, 0.5, -2.5] },
+                { text: "“打标准的轮廓光，确保观众能看清演员在雨中的表情。”", weights: [0, -1.0, 0, 0, -1.0] },
+                { text: "“用霓虹灯管打出粉色蓝色的轮廓光，折射出梦境般的质感。”", weights: [1.5, 1.0, 0, 0, 2.5] }
+            ]
+        },
+        {
+            text: "18. 如果要在电影里具象化“时间流逝的残酷”，你会拍摄什么空镜头？",
+            options: [
+                { text: "一堵真实的、正在慢慢剥落墙皮的老建筑外墙。", weights: [-1.0, -1.5, 0.5, -0.5, -2.0] },
+                { text: "墙上日历一页一页被风吹过的标准蒙太奇。", weights: [0, -0.5, -0.5, 0, -0.5] },
+                { text: "一支在烟灰缸里缓慢燃烧的香烟，烟雾幻化出人脸的形状。", weights: [1.0, 1.5, 0, 0, 2.5] }
+            ]
+        },
+        {
+            text: "19. 你的主角刚刚经历了一场重大的精神创伤，接下来的镜头你会怎么设计？",
+            options: [
+                { text: "像纪录片一样冷静地拍摄主角麻木地吃完面条，生活还在继续。", weights: [-1.5, -1.5, 0.5, -1.0, -2.5] },
+                { text: "主角在镜子前看着自己疲惫的脸，默默流下眼泪。", weights: [0, 0, 0.5, -0.5, -0.5] },
+                { text: "画面扭曲涂上凡士林，主角仿佛坠入了一个失重的异度空间。", weights: [1.5, 2.0, 0, 1.0, 2.5] }
+            ]
+        },
+        {
+            text: "20. 电影的最后一个镜头，在喊“Cut”之前，你希望呈现在监视器上的画面质感是？",
+            options: [
+                { text: "没有任何滤镜，锐利、清晰得有些刺眼的 8K 现实主义质感。", weights: [-1.0, -1.0, -0.5, 0, -2.5] },
+                { text: "经典的 35mm 胶片质感，温暖且带有适度的颗粒。", weights: [0.5, 0, 0, 0, 0.5] },
+                { text: "极度的柔光、漏光（Lens flare），仿佛一切都只是一场随时会醒来的大梦。", weights: [1.0, 1.5, 0, -0.5, 2.5] }
+            ]
+        }
+    ];
+
+    const directors = [
+        {
+            name: "姜文", tag: "浪漫的反叛者", vector: [6, 4, -2, 8, 4],
+            desc: "你的生命力是一颗出膛的子弹。在你的精神坐标里，理性和规则都是用来被打破的。你拥有极其旺盛的原始驱力和浪漫主义狂气，即使面对荒诞的现实，你也要在屋顶上大喊大叫，用最具攻击性的幽默感去嘲弄命运。能执导你人生的只有姜文。去吧，让子弹再飞一会儿，哪怕最后燃烧殆尽，也要留下一场惊世骇俗的盛宴。",
+            movies: ["<strong>《阳光灿烂的日子》</strong>：看看无处安放的青春与荷尔蒙是如何燃烧的。","<strong>《让子弹飞》</strong>：一场打破世俗规则、充满雄性力量的极致反叛。","<strong>《太阳照常升起》</strong>：沉浸于充满隐喻和狂气的意识流迷梦中。"]
+        },
+        {
+            name: "王家卫", tag: "记忆的迷宫建造师", vector: [4, 8, 6, -4, 8],
+            desc: "你是一个在时间废墟里收集拼图的人。线性逻辑对你毫无意义，你习惯用气味、光影和极度主观的滤镜来重构记忆。在处理亲密关系时，你渴望靠近却又习惯性退缩。你的内心是一座迷离的霓虹迷宫，能执导你人生的，是王家卫。你的电影里没有宏大叙事，只有深夜一罐会过期的凤梨罐头，和一次擦肩而过的叹息。",
+            movies: ["<strong>《花样年华》</strong>：将情欲压抑到极致后，化作旗袍与烟圈的克制美学。","<strong>《堕落天使》</strong>：用超广角微观视角，观察都市人的孤独与迷离。","<strong>《春光乍泄》</strong>：看他在世界尽头的瀑布前处理关系的破碎与重构。"]
+        },
+        {
+            name: "娄烨", tag: "边缘的凝视者", vector: [-4, 4, 8, 6, 6],
+            desc: "你拒绝任何虚伪的宏大叙事。你的目光像一把冰冷的手术刀，总是精准地切入人性最幽暗、最不可告人的边缘地带。你不怕失控，甚至迷恋那种在毁灭边缘试探的眩晕感。你有着一种向死而生的野蛮生命力。能执导你人生的，是娄烨。你允许自己脆弱，允许自己犯错，只要那是你最真实的欲望。",
+            movies: ["<strong>《春风沉醉的夜晚》</strong>：跟着摇晃镜头沉入最边缘的情感地带。","<strong>《苏州河》</strong>：在钢筋水泥的城市废墟中野蛮生长的宿命爱情。","<strong>《风中有朵雨做的云》</strong>：用粗粝微观视角，撕开时代洪流的秘密。"]
+        },
+        {
+            name: "李安", tag: "温柔的克制者", vector: [-2, -4, 2, -8, -2],
+            desc: "你的内心是一个不断进行自我博弈的深渊。你拥有极高的同理心和对世俗边界的敏锐感知。面对冲突，你的防御机制是极致的隐忍与克制。你习惯把最汹涌的力比多和最深的伤痕，藏在最得体的笑容背后。能执导你人生的，是李安。在那张平静的餐桌下，藏着所有未曾拔出的刀剑和无处安放的猛虎。",
+            movies: ["<strong>《色，戒》</strong>：欲望与规训之间，最惊心动魄的心理战。","<strong>《饮食男女》</strong>：在得体的餐桌礼仪下，暗流涌动的东方伦理拉扯。","<strong>《卧虎藏龙》</strong>：竹林剑影的江湖背后，是对压抑本能的无声嘶吼。"]
+        },
+        {
+            name: "贾樟柯", tag: "时代的漫游者", vector: [-6, -6, -2, -4, -8],
+            desc: "你是一个极其务实且底色悲凉的存在主义者。你剥离了所有粉饰太平的滤镜，用最粗粝的目光审视着自己和世界。面对庞大的机器，你深知个体的渺小，但你依然选择在县城的尘土中保留一份属于普通人的韧性。能执导你人生的，是贾樟柯。生活本身就是一场漫长、沉闷却又无比真实的公路旅行。",
+            movies: ["<strong>《站台》</strong>：普通人在时代巨变车轮下绵延不绝的生命韧性。","<strong>《小武》</strong>：以近乎冷酷的白描手法，凝视边缘人物的粗粝生存。","<strong>《山河故人》</strong>：感受时间流逝对个体情感与故土羁绊的无情冲刷。"]
+        },
+        {
+            name: "张艺谋", tag: "色彩的暴君", vector: [8, -4, -6, -4, 2],
+            desc: "你对外部世界有着极强的控制欲。你习惯用最极致、带有攻击性的色彩与仪式感，来掩盖内心深处对命运无常的恐惧。你的精神世界充满悲壮的史诗情结，在面临创伤时，你倾向于将其化作一种壮丽的奇观。能执导你人生的，是张艺谋。你的生命注定要在最浓烈的色彩中，完成一场惊心动魄的宿命之舞。",
+            movies: ["<strong>《大红灯笼高高挂》</strong>：极度规整的构图隐喻吃人的封建秩序。","<strong>《英雄》</strong>：在宏大的历史宿命中完成的一场极致视觉奇观。","<strong>《活着》</strong>：剥离奇观后，面对残酷命运时最原始的求生本能。"]
+        },
+        {
+            name: "侯孝贤", tag: "时光的旁观者", vector: [-8, -4, -2, -6, -6],
+            desc: "你拥有一颗跨越现代喧嚣的老灵魂。你与世界保持着极其克制、安全的距离，像一个旁观者一样静静凝视时间的流逝。你不强求因果，懂得在遗憾中寻找古典的诗意。你的内部秩序极其稳定，不需要戏剧冲突来证明存在。能执导你人生的，是侯孝贤。你的电影是一幅留白的中国山水画，最好的台词都在沉默里。",
+            movies: ["<strong>《悲情城市》</strong>：固定长镜头旁观大时代悲剧下的无可奈何。","<strong>《刺客聂隐娘》</strong>：没有冲突，只有古典留白美学与天道自然。","<strong>《童年往事》</strong>：静静体验生命中那些必然消亡的美好与哀愁。"]
+        },
+        {
+            name: "许鞍华", tag: "市井的悲悯者", vector: [-4, -6, 4, -2, -6],
+            desc: "你的内心拥有一种极其强大且温柔的包容力。你不需要用激烈的冲突去证明存在的价值。在处理人际羁绊与生活创伤时，你展现出一种看透世事后的平淡与坚韧。你关注那些被宏大叙事遗忘的角落。能执导你人生的，是许鞍华。在日复一日的琐碎与无可奈何中，你始终保留着最质朴的善良与体面。",
+            movies: ["<strong>《桃姐》</strong>：平实镜头探讨衰老、死亡与人际间最质朴的温情。","<strong>《天水围的日与夜》</strong>：在极简的市井日常中提炼出生活的禅意。","<strong>《黄金时代》</strong>：宏大画卷中还原知识女性个体的脆弱与坚持。"]
+        },
+        {
+            name: "李少红", tag: "诡丽的心理造梦师", vector: [8, -2, 4, -6, 6],
+            desc: "你的精神世界是一座华丽但密不透风的深宫。你对美有着近乎偏执的、甚至带有窒息感的追求。你的防御机制是将内在的欲望与伤痕，转化为一种极具视觉冲击力的哥特式奇观。你深谙人性中的幽暗，习惯用高反差的色彩包裹内心的脆弱。能执导你人生的，是李少红。你在最极致的华丽中，完成着对自我的深刻剖析。",
+            movies: ["<strong>《大明宫词》</strong>：风格化台词谱写女性权力的哥特式悲歌。","<strong>《橘子红了》</strong>：高反差视觉呈现封建压抑下女性觉醒的痛感。","<strong>《恋爱中的宝贝》</strong>：沉浸于女孩充满魔幻与迷离的潜意识深渊。"]
+        },
+        {
+            name: "李玉", tag: "野生的痛感制造者", vector: [-4, 2, 8, 6, -2],
+            desc: "你的身体里潜伏着一头野兽。你极度厌恶被规训，对于疼痛和创伤，你拒绝任何粉饰，选择像手持镜头一样摇晃着去直面它。你拥有极其狂野的、边缘的生命力，在绝望中依然能迸发出惊人的能量。能执导你人生的，是李玉。你的剧本属于那些在地下室里野蛮生长的植物，在废墟上依然敢于跳舞。",
+            movies: ["<strong>《苹果》</strong>：粗粝直接，毫不掩饰底层生存的欲望与痛感。","<strong>《观音山》</strong>：手持眩晕中感受绝望边缘迸发的野蛮生命力。","<strong>《万物生长》</strong>：青春期原始荷尔蒙外化，充满破坏欲的张力。"]
+        },
+        {
+            name: "陈凯歌", tag: "宏大的悲剧诗人", vector: [6, -4, -8, -4, 6],
+            desc: "你的骨子里有着一种近乎古典的史诗情结。你极度在乎精神的纯粹性，对于美和理想，你有一种不疯魔不成活的偏执。在你的潜意识里，个体的命运总是与某种不可抗拒的宿命紧紧捆绑。面对创伤，你习惯将其升华为一场极其唯美的悲剧。能执导你人生的，是陈凯歌。哪怕最终要在命运的舞台自刎，也要留下最绝美的身段。",
+            movies: ["<strong>《霸王别姬》</strong>：宏大时代更迭中个体对纯粹美学的绝望殉道。","<strong>《黄土地》</strong>：以辽阔构图探讨土地与不可抗拒的历史宿命。","<strong>《妖猫传》</strong>：华丽幻境包裹着关于极乐与极致悲哀的古典迷局。"]
+        },
+        {
+            name: "徐克", tag: "天马行空的造梦狂徒", vector: [6, 6, -2, 8, 6],
+            desc: "你的精神世界是一个完全不受重力束缚的武侠江湖。你极其厌恶世俗的规训与刻板，你的生命力表现为一种颠覆一切的想象力。你处理危机的方式不是逃避，而是拔剑四顾，用最快、最狠、最浪漫的方式斩断乱麻。能执导你人生的，是徐克。只要心中有那股狂气，哪怕沧海一声笑，也要把这世界搅得天翻地覆。",
+            movies: ["<strong>《新龙门客栈》</strong>：凌厉快剪中展现打破规则的极致武侠浪漫。","<strong>《青蛇》</strong>：迷离光影和神话解构，探讨人性与妖性的边界。","<strong>《刀》</strong>：野性视觉冲击，将复仇荷尔蒙与生存本能燃烧到极限。"]
+        },
+        {
+            name: "杨德昌", tag: "社会的精密解剖者", vector: [-4, 2, -6, -6, -4],
+            desc: "你拥有极其冷峻、理性的逻辑架构能力。你的大脑就像精密运转的钟表，能一眼看穿都市人际关系中的自私、孤独与异化。你极其克制，从不滥用情绪，而是用近乎白描的方式记录下生活的全貌。能执导你人生的，是杨德昌。在那些看似漫不经心的日常对白中，你已经完成了对这个世界最深刻的审视。",
+            movies: ["<strong>《一一》</strong>：如手术刀般剖开中产家庭在都市生活中的伪装。","<strong>《牯岭街少年杀人事件》</strong>：冷静长镜头凝视理想主义的毁灭。","<strong>《独立时代》</strong>：错综人际网中，讽刺审视现代人的精神异化。"]
+        },
+        {
+            name: "杜琪峰", tag: "黑色宿命的枪火大师", vector: [4, -2, 4, 4, 6],
+            desc: "你的内心有一套极其严密的站位与秩序感。你相信冷酷的生存法则，但在冰冷的现实背后，你又保留着一份古典的江湖情义。在面对危机时，你极其冷静，习惯在暗流涌动中寻找破局的站位。能执导你人生的，是杜琪峰。生活是一场充满变数的暗夜枪战，而你永远是那个在阴影中优雅点燃雪茄的人。",
+            movies: ["<strong>《枪火》</strong>：静止与爆发中建立起优雅严密的黑帮秩序。","<strong>《黑社会》</strong>：剥去浪漫，用纪实感展现权力更迭的残酷法则。","<strong>《放·逐》</strong>：浪漫至死的江湖情义在精心枪战走位中的宿命芭蕾。"]
+        },
+        {
+            name: "吴宇森", tag: "暴力美学的布道者", vector: [6, 4, -2, 6, 4],
+            desc: "你的骨子里流淌着极致的浪漫主义与古典英雄主义血液。你习惯将内心的冲突与伤痛，外化为一场极具视觉张力的芭蕾。对于你在乎的羁绊，你可以毫无保留地倾注一切。能执导你人生的，是吴宇森。哪怕双手沾满鲜血，也要在教堂白鸽飞过时，完成一场关于爱与救赎的凄美双人舞。",
+            movies: ["<strong>《喋血双雄》</strong>：教堂白鸽与枪火交响，极致暴力与古典浪漫。","<strong>《英雄本色》</strong>：关于兄弟羁绊与草莽英雄主义的终极外化。","<strong>《变脸》</strong>：身份互换极端设定下善恶边界的激烈心理博弈。"]
+        },
+        {
+            name: "毕赣", tag: "潮湿的梦境漫游者", vector: [2, 8, 6, -4, 8],
+            desc: "你是一个活在潜意识与回忆里的人。现实的物理法则对你毫无约束力，你的思维是跳跃的、潮湿的、甚至带着某种迷人的霉味。面对伤痛，你不会直接痛哭，而是将其折叠进一个极其漫长、超现实的梦境中去自我消化。能执导你人生的，是毕赣。你的灵魂永远游荡在绿皮火车上，分不清过去与未来。",
+            movies: ["<strong>《路边野餐》</strong>：进入一个时间停滞、充满湿气的亚热带梦境。","<strong>《地球最后的夜晚》</strong>：3D长镜头完成关于创伤的超现实漫游。","<strong>《金刚经》</strong>：早期黑白影像中对存在虚无与灵魂救赎的凝视。"]
+        },
+        {
+            name: "宁浩", tag: "荒诞现实的拼图玩家", vector: [2, 6, -2, 4, -4],
+            desc: "你拥有一种解构一切崇高与虚伪的黑色幽默感。面对生活中的荒谬和不公，你的防御机制是自嘲与戏谑。你拥有多线程处理复杂逻辑的能力，能在混乱的现实拼图中找到那个最滑稽的因果闭环。能执导你人生的，是宁浩。你像一个在废车场里冷眼的魔术师，深知所有疯狂最终都会变成一出啼笑皆非的闹剧。",
+            movies: ["<strong>《疯狂的石头》</strong>：多线程严密逻辑中解构人性的贪婪与滑稽。","<strong>《无人区》</strong>：剥离文明外衣，在绝境黄沙中审视纯粹动物本能。","<strong>《疯狂的外星人》</strong>：用戏谑市井态度消解宏大叙事的黑色幽默。"]
+        },
+        {
+            name: "曹保平", tag: "绝境人性的点火者", vector: [-2, -4, 4, 8, -4],
+            desc: "你对人性有着极其冷酷的洞察。你不相信温室里的花朵，你坚信只有把人逼到绝境，才能榨出最真实的生命能量和底线。你内心充满了一股强烈的、试图冲破某种窒息感的冲撞力。能执导你人生的，是曹保平。你的生活没有轻松的过场戏，每一秒都是在烈火烹油的极致拉扯中，拷问着灵魂的纯度。",
+            movies: ["<strong>《烈日灼心》</strong>：将角色逼入绝境，榨出人性最深处的极致善恶。","<strong>《李米的猜想》</strong>：神经质手持镜头中为执念燃烧的偏执生命力。","<strong>《狗十三》</strong>：以冰冷克制展现成人世界对青春期最残酷的规训。"]
+        },
+        {
+            name: "刁亦男", tag: "霓虹暗影下的独行客", vector: [4, 2, 6, -6, 6],
+            desc: "你散发着一种危险而迷人的黑色电影气质。你习惯将自己隐藏在阴影和高反差的霓虹光晕中。对于欲望和犯罪的边界，你有着某种冷眼旁观的道德模糊感。在孤独中，你反而能获得最大的安全感。能执导你人生的，是刁亦男。你是在白日焰火下独自起舞的夜行者，丈量着城市最幽暗的深渊。",
+            movies: ["<strong>《白日焰火》</strong>：冰冷肃杀背景下关于压抑欲望的霓虹黑色电影。","<strong>《南方车站的聚会》</strong>：极简与迷幻光影交织，向死而生的末路狂奔。","<strong>《夜车》</strong>：冰冷彻骨色调审视边缘女性在权力机器下的极度孤独。"]
+        },
+        {
+            name: "冯小刚", tag: "贺岁与伤痕的缝合者", vector: [0, -6, -4, 0, -2],
+            desc: "你拥有极其敏锐的市井智慧和生存哲学。你深谙人情世故，习惯用调侃和京味儿的幽默来化解生活中的沉重与伤痕。你并不追求曲高和寡的艺术，你更在乎真实的情感共鸣和世俗的温暖。能执导你人生的，是冯小刚。你在嬉笑怒骂的外表下，藏着对普通人命运最真切的悲悯与一声长叹。",
+            movies: ["<strong>《甲方乙方》</strong>：荒诞情境扮演中捕捉并缝合普通人的精神缺口。","<strong>《芳华》</strong>：剥开怀旧滤镜，直视集体主义对个体命运的隐秘伤痕。","<strong>《1942》</strong>：收起戏谑，用沉重灰冷底色直面民族记忆惨烈的一页。"]
+        },
+        {
+            name: "蔡明亮", tag: "都市荒原的苦行僧", vector: [-8, -6, 8, -8, -4],
+            desc: "你的内心体验着一种极致的、近乎生理性的现代都市孤独。你对空间的感知极其敏感，身体的欲望与灵魂的干涸在你的潜意识里不断拉扯。你拒绝任何无效的社交沟通，宁愿在长时间的沉默和停滞中与自己死磕。能执导你人生的，是蔡明亮。在漏水的房间和空荡的街头，你用最缓慢的节奏完成无声修行。",
+            movies: ["<strong>《爱情万岁》</strong>：无对白长凝视中感受钢筋水泥森林的生理性孤独。","<strong>《河流》</strong>：压抑影像探讨现代人无法排解的欲望之痛。","<strong>《郊游》</strong>：凝滞废墟镜头前咀嚼边缘人无可奈何的生存状态。"]
+        },
+        {
+            name: "郭帆", tag: "工业宇宙的基建狂魔", vector: [8, -4, -8, 4, 4],
+            desc: "你拥有极其宏大的世界观和令人惊叹的理工科浪漫。面对危机，你极度理性，习惯用庞大的系统架构和集体主义的牺牲精神去对抗虚无。你的生命力表现为一种坚不可摧的建设欲和对星辰大海的向往。能执导你人生的，是郭帆。个体的悲欢在你的宇宙里虽然渺小，但齿轮的咬合足以推举起整个地球。",
+            movies: ["<strong>《流浪地球》</strong>：宏大科幻设定与中式故土情结完美结合的浪漫。","<strong>《流浪地球2》</strong>：工业奇观下对数字生命与人类勇气的终极赞歌。","<strong>《李献计历险记》</strong>：早期作品中为拯救爱人打穿时间线的疯狂执拗。"]
+        },
+        {
+            name: "胡波", tag: "极度虚无的守夜人", vector: [-6, -4, 6, -8, -6],
+            desc: "你凝视着深渊，且拒绝移开视线。你有着极其沉重的存在主义危机感，对世俗的妥协和虚伪感到本能的恶心。你感受到生命力在现实的倾轧下正在一点点干涸，但你依然选择用一种近乎自毁的执拗去质问世界。能执导你人生的，是胡波。在绝望的灰暗色调中，你唯一等待的，只是满洲里那头静坐的大象。",
+            movies: ["<strong>《大象席地而坐》</strong>：压抑长镜头直击在极度虚无中的精神困兽之斗。","<strong>《井里的人》</strong>：黑白粗粝画质窥见早期的存在主义危机。","<strong>《大裂》(小说)</strong>：用文字寻找那种彻底拒绝妥协的痛感裂痕。"]
+        },
+        {
+            name: "程耳", tag: "精致迷局的操盘手", vector: [6, 8, 2, -6, 6],
+            desc: "你是一个极其讲究腔调和体面的完美主义者。你讨厌线性的平铺直叙，喜欢用错位的时空和极具形式感的构图来隐藏内心的波澜。哪怕在最残酷的博弈和背叛中，你也要求自己保持优雅的姿态和冷酷的秩序感。能执导你人生的，是程耳。你的生活是一场罗曼蒂克消亡史，所有的血腥都在最考究的西装下进行。",
+            movies: ["<strong>《罗曼蒂克消亡史》</strong>：考究构图与时空拼图冷酷记录旧时代的落幕。","<strong>《无名》</strong>：极简对白中感受地下工作者如深渊行者般的压抑。","<strong>《边境风云》</strong>：用章节体将关于绑架与斯德哥尔摩的故事讲得克制。"]
+        },
+        {
+            name: "万玛才旦", tag: "藏地密码的静默译者", vector: [-6, -6, 4, -4, -6],
+            desc: "你的灵魂里有着一种高原般的纯粹与信仰的重量。面对现代文明与传统内心的冲突，你选择不加评判地静观。你对生死和轮回有着超然的理解，用极其内敛、质朴的方式化解着内心的困顿。能执导你人生的，是万玛才旦。在荒凉的土地和转经筒的声响中，你寻找着气球升空的自由与灵魂的归宿。",
+            movies: ["<strong>《塔洛》</strong>：黑白镜像中观察单纯灵魂面对现代文明的迷失。","<strong>《撞死了一只羊》</strong>：迷幻光影探讨关于救赎与轮回的藏地密码。","<strong>《气球》</strong>：极其细腻地剥开信仰与世俗生活间不可调和的拉扯。"]
+        },
+        {
+            name: "文晏", tag: "冷峻社会的旁观之眼", vector: [-4, -4, 6, -4, -4],
+            desc: "你拥有一种极其锐利且极其克制的女性凝视。你对社会结构中的权力压迫和隐秘创伤有着极高的敏感度。你拒绝情绪化的控诉，而是用一种仿佛置身事外的冷峻逻辑，将血淋淋的现实层层剥开。能执导你人生的，是文晏。在光鲜背后，你冷眼旁观那些被边缘化的痛苦，并赋予其最坚实的力量。",
+            movies: ["<strong>《嘉年华》</strong>：冷眼旁观层层剖开未成年少女面临的结构性压迫。","<strong>《水印街》</strong>：微观日常缝隙中捕捉无处不在的被监视感与压抑。","<strong>《白日焰火》(制片)</strong>：幕后推手中感受她对社会阴暗面的敏锐嗅觉。"]
+        },
+        {
+            name: "邵艺辉", tag: "灵动解构的都市观察家", vector: [0, -2, 6, 2, 0],
+            desc: "你拥有一种极其轻盈且充满灵气的都市解构能力。你讨厌苦大仇深，习惯用轻松、机智甚至带着点狡黠的方式，去拆解两性关系和生活中的刻板印象。你拥有极其健康的自我边界和自洽的生命力。能执导你人生的，是邵艺辉。生活不需要沉重的神话，一杯咖啡、几句通透的玩笑足以化解烦恼。",
+            movies: ["<strong>《爱情神话》</strong>：轻盈解构都市男女的精明、算计与不可救药的浪漫。","<strong>《好东西》</strong>：前卫自洽地探讨女性生存边界，拒绝道德绑架。","<strong>《衔尾蛇》</strong>：早期实验短片中寻找对复杂情感最初的戏谑解构。"]
+        },
+        {
+            name: "忻钰坤", tag: "罪恶螺旋的逻辑推手", vector: [-2, 6, 4, 2, -4],
+            desc: "你对人性的幽暗面有着极其严密的逻辑推演能力。你深知在特定的利益或恐惧下，普通人是如何一步步滑向罪恶的螺旋。你喜欢在多视角的拼图和命运的巧合中，探讨因果报应的冷酷闭环。能执导你人生的，是忻钰坤。在粗粝乡村或冷漠都市，你像隐藏在暗处的法官静静看着人们作茧自缚。",
+            movies: ["<strong>《心迷宫》</strong>：上帝视角俯瞰谎言拼图，感受逻辑推演的巨大惊悚。","<strong>《暴裂无声》</strong>：失语者的拳头砸向无形、吃人的阶级利益巨网。","<strong>《热搜》</strong>：赛博空间反转中探讨人性的伪善与利益的螺旋。"]
+        },
+        {
+            name: "乌尔善", tag: "东方神话的重塑巨匠", vector: [8, -2, -6, 4, 8],
+            desc: "你的潜意识深处连接着极其古老的荣格原型与集体无意识。你对宏大的神话叙事、极致的视觉奇观和原始的欲望力量有着天生的狂热。你习惯用极其浓烈、华丽的美学符号来包裹关于权力、弑父与成长的心理学命题。能执导你人生的，是乌尔善。你的精神世界是一场史诗般的封神之战，充满力与美。",
+            movies: ["<strong>《封神第一部》</strong>：古老弑父情结包裹在顶级工业水准的东方奇观中。","<strong>《画皮II》</strong>：极致华丽特效完成皮囊与本心置换的浓烈隐喻。","<strong>《寻龙诀》</strong>：探险奇观深刻外化面对创伤时的防御与生本能觉醒。"]
+        },
+        {
+            name: "管虎", tag: "粗粝狂野的硬汉诗人", vector: [4, -2, -4, 6, -2],
+            desc: "你的骨子里透着一股不屈服的底层动物性。你迷恋那种在极端环境下爆发出的粗粝荷尔蒙和草莽义气。对于世俗的偏见，你有一种为了尊严拼死一搏的孤勇与狂热。能执导你人生的，是管虎。哪怕深陷泥潭，哪怕如同困兽，你也要握紧手里的刀，在时代的狂风中发出一声属于老炮儿的怒吼。",
+            movies: ["<strong>《老炮儿》</strong>：在一个失去规矩的时代献祭属于硬汉的最后尊严。","<strong>《斗牛》</strong>：极端生存绝境中迸发的荒诞又令人热泪盈眶的底层韧性。","<strong>《八佰》</strong>：宏大视听展现群像在绝境中的恐惧与狂热。"]
+        }
+    ];
+
+    /* ==========================================
+       第二部分：核心逻辑控制
+       ========================================== */
+    let userScores = [0, 0, 0, 0, 0];
+    let userAnswers = new Array(questions.length).fill(null); 
+    let currentQ = 0;
+    let radarChartInstance = null;
+
+    function tryStartQuiz() {
+        // 获取输入值，去空格，并统一转为大写，完美兼容各种输入法
+        const inputVal = document.getElementById('access-code').value.trim().replace(/\s+/g, '').toUpperCase();
+        const errorMsg = document.getElementById('code-error');
+        
+        if (inputVal === 'FGHJ') {
+            errorMsg.style.display = 'none';
+            startQuiz();
+        } else {
+            errorMsg.style.display = 'block';
+        }
+    }
+
+    function switchView(viewId) {
+        document.querySelectorAll('.view').forEach(el => el.classList.remove('active'));
+        setTimeout(() => document.getElementById(viewId).classList.add('active'), 50);
+    }
+
+    function startQuiz() {
+        userScores = [0, 0, 0, 0, 0];
+        userAnswers.fill(null);
+        currentQ = 0;
+        renderQuestion();
+        switchView('view-quiz');
+        window.scrollTo(0,0);
+    }
+
+    function renderQuestion() {
+        const q = questions[currentQ];
+        // 更新进度条
+        const num = String(currentQ + 1).padStart(2, '0');
+        document.getElementById('progress-text').innerText = `SCENE ${num}`;
+        
+        // 渲染题目和选项
+        document.getElementById('question-text').innerText = q.text;
+        const container = document.getElementById('options-container');
+        container.innerHTML = '';
+        
+        q.options.forEach((opt, idx) => {
+            const btn = document.createElement('button');
+            btn.className = 'option-btn';
+            
+            if (userAnswers[currentQ] && userAnswers[currentQ].optIndex === idx) {
+                btn.classList.add('selected');
+            }
+            
+            btn.innerText = opt.text;
+            // 传入整组 weights 而不是单一 score
+            btn.onclick = () => handleAnswer(opt.weights, idx);
+            container.appendChild(btn);
+        });
+
+        // 控制上一幕/下一幕按钮显隐
+        document.getElementById('btn-prev').style.visibility = currentQ > 0 ? 'visible' : 'hidden';
+        document.getElementById('btn-next').style.visibility = userAnswers[currentQ] !== null ? 'visible' : 'hidden';
+    }
+
+    function handleAnswer(weights, idx) {
+        // 记录用户选择的复合权重数组
+        userAnswers[currentQ] = { weights: weights, optIndex: idx };
+        
+        renderQuestion();
+        setTimeout(() => {
+            goNext();
+        }, 100); // 将延迟从300ms缩短为100ms，让答题体验如丝般顺滑
+    }
+
+    function goNext() {
+        if (userAnswers[currentQ] === null) return;
+        currentQ++;
+        if (currentQ < questions.length) {
+            renderQuestion();
+            window.scrollTo(0,0);
+        } else {
+            calculateMatch();
+        }
+    }
+
+    function goPrev() {
+        if (currentQ > 0) {
+            currentQ--;
+            renderQuestion();
+            window.scrollTo(0,0);
+        }
+    }
+
+    // 计算欧式距离匹配最接近的导演
+    function calculateMatch() {
+        // 1. 累加所有复合权重分数
+        let rawScores = [0, 0, 0, 0, 0];
+        userAnswers.forEach(ans => {
+            if(ans) {
+                for(let i=0; i<5; i++) {
+                    rawScores[i] += ans.weights[i];
+                }
+            }
+        });
+
+        // 2. 极值归一化与平滑算法 (Normalization & Smoothing)
+        // 因为采用了多维复合加权，原始分数可能会超出 [-8, 8] 的区间。
+        // 我们引入一个缩放系数（基于20题的最极值），将分数温柔地压缩回标准雷达图视野中，让图形看起来更匀称有机。
+        userScores = rawScores.map(score => {
+            let normalized = score * 0.65; // 动态平滑系数
+            return Math.max(-8, Math.min(8, normalized)); // 锁定在坐标系边界内
+        });
+
+        // 3. 欧式距离测算
+        let minDist = Infinity;
+        let matched = directors[0];
+
+        directors.forEach(dir => {
+            let sum = 0;
+            for(let i=0; i<5; i++) {
+                sum += Math.pow(userScores[i] - dir.vector[i], 2);
+            }
+            let dist = Math.sqrt(sum);
+            if(dist < minDist) {
+                minDist = dist;
+                matched = dir;
+            }
+        });
+
+        showResult(matched);
+    }
+
+    /* ==========================================
+       第三部分：结果展示与海报生成
+       ========================================== */
+    function showResult(director) {
+        document.getElementById('res-name').innerText = director.name;
+        document.getElementById('res-tag').innerText = `【${director.tag}】`;
+        document.getElementById('res-desc').innerText = director.desc;
+        
+        const moviesUl = document.getElementById('res-movies');
+        moviesUl.innerHTML = '';
+        director.movies.forEach(m => {
+            const li = document.createElement('li');
+            li.innerHTML = m;
+            moviesUl.appendChild(li);
+        });
+
+        switchView('view-result');
+        window.scrollTo(0,0);
+        
+        // 绘制雷达图前确保容器可见
+        setTimeout(() => drawRadar(userScores), 100);
+    }
+
+    function restartQuiz() {
+        if(radarChartInstance) radarChartInstance.destroy();
+        switchView('view-landing');
+        window.scrollTo(0,0);
+    }
+
+    function drawRadar(scores) {
+        const ctx = document.getElementById('radarChart').getContext('2d');
+        if(radarChartInstance) radarChartInstance.destroy();
+
+        radarChartInstance = new Chart(ctx, {
+            type: 'radar',
+            data: {
+                labels: ['场面调度', '蒙太奇偏好', '镜头凝视', '剧作底色', '光影质感'],
+                datasets: [{
+                    data: scores,
+                    backgroundColor: 'rgba(139, 26, 26, 0.1)',
+                    borderColor: '#8B1A1A',
+                    borderWidth: 1.5,
+                    pointBackgroundColor: '#1A1A1A',
+                    pointBorderColor: '#EAE6DF',
+                    pointRadius: 3
+                }]
+            },
+            options: {
+                scales: {
+                    r: {
+                        min: -8, max: 8,
+                        ticks: { display: false, stepSize: 4 },
+                        grid: { color: 'rgba(51,51,51,0.15)' },
+                        angleLines: { color: 'rgba(51,51,51,0.15)' },
+                        pointLabels: {
+                            font: { family: "'Noto Serif SC', serif", size: 10, weight: 'bold' },
+                            color: '#1A1A1A'
+                        }
+                    }
+                },
+                plugins: { legend: { display: false } },
+                animation: { duration: 1500, easing: 'easeOutQuart' }
+            }
+        });
+    }
+
+    // 生成分享海报 (使用 html2canvas)
+    function generatePoster() {
+        const btn = document.getElementById('btn-save');
+        btn.innerText = '正在洗印胶片...';
+        btn.disabled = true;
+
+        const target = document.getElementById('poster-content');
+        
+        // 使用 html2canvas 截取 #poster-content 元素
+        html2canvas(target, {
+            scale: 2, // 提高清晰度
+            useCORS: true,
+            backgroundColor: '#EAE6DF'
+        }).then(canvas => {
+            const imgData = canvas.toDataURL('image/png');
+            document.getElementById('generated-img').src = imgData;
+            document.getElementById('img-modal').classList.add('active');
+            
+            btn.innerText = '保存专属鉴定海报';
+            btn.disabled = false;
+        });
+    }
+
+    function downloadImage() {
+        const img = document.getElementById('generated-img');
+        const link = document.createElement('a');
+        link.href = img.src;
+        link.download = '中国导演坐标测试海报.png';
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+    }
+
+    function closeModal() {
+        document.getElementById('img-modal').classList.remove('active');
+    }
+</script>
+</body>
+</html>
